@@ -322,6 +322,8 @@ class BaseModel(nn.Module):
 
                     row_offset1 += row_offset2
 
+                if self.magnetism == "nonmag" and not self.soc:
+                    ham = ham.unsqueeze(1)
                 hams[atomsymbol_1][atomsymbol_2] = ham
                 GraphEdgeIndex_to_BlockEdgeIndex[edge_index_seleced] = torch.arange(
                     edge_index_seleced.shape[0], dtype=self.para.torch_int_dtype, device=self.device
@@ -332,11 +334,6 @@ class BaseModel(nn.Module):
         #     for atomsymbol_1 in hams:
         #         for atomsymbol_2 in hams[atomsymbol_1]:
         #             hams[atomsymbol_1][atomsymbol_2] = self.spin_block_reshape(hams[atomsymbol_1][atomsymbol_2])
-        # spin=False: (E, n, m) -> (E, 1, n, m)
-        if self.magnetism == "nonmag" and not self.soc:
-            for symbol1 in hams:
-                for symbol2 in hams[symbol1]:
-                    hams[symbol1][symbol2] = hams[symbol1][symbol2].unsqueeze(1)
 
         # for atomtype_1 in range(self.num_atomtype):
         #     if atomtype_1 not in unique_atomtypes:
