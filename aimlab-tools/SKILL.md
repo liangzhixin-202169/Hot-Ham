@@ -1,26 +1,32 @@
 ---
 name: hotham-aimlab-delivery
-description: Install and configure Hot-Ham, prepare datasets, train LCAO or OrthTB Hamiltonian models, export LCAO matrices and run the supplied band comparison using repository-local resources.
+description: HotHam 机器学习哈密顿量的数据转换、训练、独立评估、矩阵导出与能带/DOS 对角化。
 ---
 
-# Hot-Ham delivery
+# HotHam 与 AIMatterLab
 
-This file is the AIMatterLab delivery entry. `REPO_ROOT` is its parent directory's parent; links here are relative to this file, while manifest paths are relative to REPO_ROOT. Source baseline inspected: `a92dd76bd3102441a6076d015ede63dd8d78c657`. The declaration's eventual Git commit must be obtained from its actual checkout; this baseline is not a registration or test result.
+本手册描述整套软件，不指定唯一命令。先核对目标资源上的源码与环境，再读同版本的[功能与端口](manifest.json)、[操作手册](manual.md)、[科学参数表](../hotham-tests/parameters.md)及[节点交接规则](runtime-composition.md)。在 AIMatterLab 中共用 `toolId: hotham`，下列名称表示功能，不要求注册五套环境。
 
-Use for dataset preparation, LCAO/OrthTB training and LCAO prediction. Read [installation](install.md), [operation manual](manual.md), [cross-tool interfaces](runtime-composition.md), [machine declaration](manifest.json) and the relevant [test case](tests/README.md). Original scientific guides: [datasets](../hotham-tests/datasets.md), [training](../hotham-tests/training.md), [inference](../hotham-tests/inference.md), [parameters](../hotham-tests/parameters.md). Parameter defaults come from [implementation](../hotham/entrypoints/parameters.py); dataset generators and diagonal.py have their own editable inputfile dictionaries.
+## 先讨论，再生成计算流程
 
-## Prepare and operate
+1. 从目标倒推，保留用户已有的数据、模型或矩阵。确认 DFT 来源、表示、是否有标签和独立测试集。沿用上游体系、基组顺序、自旋及精度，先展示给用户核对。
+2. 用户决定训练预算和网络深度、宽度。一级参数为 `epoch`、`lr`、`checkpoint_interval`、`rc`、`L_max`；LCAO 加 `first_channel`、`mid_channel`，OrthTB 加 `Ce`、`Co`。按参数表推导 `rc` 和 `L_max`，列出依据和单位后请用户确认，不把案例值当默认值。
+3. 需要计算图时创建原生流程，按实际文件连接下列节点。生成分组的原生配置与参数绑定，不以图片代替。生成流程不等于提交作业。运行前检查共享参数，运行后变更科学设置原则上新建流程。
 
-1. Bind the requested checkout, environment, device and external output directory. Follow install.md; do not infer installed/configured status from this delivery. Dependency pins are authoritative in setup.py. External engines are optional per dataset route.
-2. Select a manifest function and matching case. For dataset routes, copy the original example hierarchy into a fresh work directory, prepare the required external outputs, and adjust the copied generator's inputfile dictionary to actual scientific input paths and orbit definitions. Run `python generate_dataset.py` from that directory. No general dataset CLI is claimed.
-3. For training, prepare YAML and its trainset file in the work directory. Required scientific choices include representation, orbital basis, cutoffs and model settings. Run `python -m torch.distributed.run --standalone --nproc_per_node=1 -m hotham.entrypoints.main hotham-input.yaml`. Capture stdout/stderr to log.txt. Multi-device execution requires explicitly selected process/device resources.
-4. For LCAO prediction, prepare the compatible checkpoint and dataset; set prediction: 2, init_from_checkpoint and write in YAML as described in manual.md. Invoke the same launcher. For bands, subsequently run the copied example's `python diagonal.py -diag` after reviewing its inputfile dictionary and structure/matrix paths. Preserve alignment and scientific settings for acceptance.
-5. Locate outputs relative to the work directory or the explicit paths in YAML. Check actual exit codes and required nonempty outputs. Tests additionally check dataset content, finite training loss/metrics with readable checkpoints at epochs 5 and 10, or parseable finite matrices and usable reconstruction outputs, as specified in their READMEs. Training runs 10 epochs with checkpoint_interval: 5. File existence alone does not prove output usability; scientific accuracy and visual band agreement are not acceptance requirements.
+| 节点 | 输入 | 结果 |
+| --- | --- | --- |
+| `hotham.datasets` | 训练和可选验证目录，一份配置一次运行 | `trainset.pth`、可选 `testset.pth` |
+| `hotham.train` | 上述数据及可选续训检查点 | 检查点与训练日志 |
+| `hotham.eval` | 已选检查点和独立带标签数据 | 对应集合的误差指标 |
+| `hotham.export` | 已选检查点和推理数据 | 按结构配对的 H/S 矩阵 |
+| `hotham.diagonalize` | 结构、H/S、价电子数、k 路径和网格 | 能带、DOS 的数值和图像 |
 
-## Configuration and evidence
+`hotham.band` 只保留为兼容组合入口。评估不依赖矩阵导出；已有 H/S 时直接对角化。依赖见[安装说明](install.md)。
 
-Keep source/examples unchanged. Stage all referenced YAML resources with their relative hierarchy; manifest file ports do not automatically rewrite embedded paths. Dataset source-data is a staging directory, consumed through script-local paths rather than a CLI directory flag. Production dataset argv uses the staged, reviewed generate_dataset.py; its declared entrypoint identifies the original script to copy. No wrapper substitutes a test for a production call.
+## 最小测试
 
-Use only authorized compute resources; substantial training/DFT/diagonalization belongs on compute nodes. Missing resources/dependencies are blocked, execution or output failures failed, unexecuted work not_run. Save version, device/environment identity, commands, exits, logs and assessments outside the source tree. Do not repeat unknown jobs or silently change a backend/model/threshold. Only actual successful installation and function tests justify passed within their measured scope.
+按[短训练](tests/train-example-lcao-spin1/README.md)在独立目录运行随附案例，检查退出状态、有限损失与可加载的末轮检查点。
 
-Current delivery: installation/tests/release are not_run. The distributed engine contract has no Hot-Ham entry: runtime adaptation remains pending, and this skill does not create it or grant activation. Uncommitted declaration files are preparation only. During later user configuration, use actual installation/test evidence to create an environment-specific execution skill; daily use follows that verified execution snapshot, with these delivery materials retained for explicit repair/update.
+## 样例测试
+
+按[推理与对角化](tests/infer-example-lcao/README.md)使用配套模型、数据和结构，核对 H/S 文件与能带、DOS 数组及图像。其他路径见[测试索引](tests/README.md)。记录版本、设备、命令、耗时及参考对照；未运行的案例不能标记通过。
