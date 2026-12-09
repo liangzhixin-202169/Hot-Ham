@@ -231,7 +231,7 @@ class MagMessagePassing(torch.nn.Module):
             LayerNorm_edge.append(TO3LayerNormal(irreps_in=Conv_layers[layer_index].local_irreps_out, floatdtype=para.torch_float_dtype, method=para.using_layernorm))
 
             if self.para.longrange:
-                longrange = LongRange(irreps_node=Conv_layers[layer_index].local_irreps_out, para=self.para)
+                longrange = LongRange(Conv_layers[layer_index].local_irreps_out, self.para)
                 Longranges.append(longrange)
 
         if self.embed_magnetism:
@@ -283,7 +283,6 @@ class MagMessagePassing(torch.nn.Module):
                 f_edge = self.LayerNorm_edge[layer_index](f_edge)
                 if self.para.longrange:
                     f_node_lr = self.Longranges[layer_index](f_node, data)
-                    factor = self.para.longrange_factor
-                    f_node = (f_node + factor * f_node_lr) / ((1 + factor**2)**0.5)
+                    f_node = f_node + f_node_lr
 
         return f_node, f_edge

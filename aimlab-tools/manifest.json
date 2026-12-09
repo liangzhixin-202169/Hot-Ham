@@ -32,366 +32,792 @@
   },
   "functions": [
     {
-      "id": "hotham.dataset.lcao-abacus-h-spin1",
-      "name": "example_lcao_abacus_h_spin1",
-      "description": "Prepare Hamiltonian H and overlap S using the existing editable Python dataset script. External calculations are prerequisites.",
-      "entrypoint": "hotham-tests/datasets/example_lcao_abacus_h_spin1/generate_dataset.py",
+      "id": "hotham.datasets",
+      "name": "Prepare dataset",
+      "description": "Stage the DFT hierarchy and render dataset.json in the working directory (manual.md).",
+      "entrypoint": "aimlab-tools/tests/run-config.py",
       "inputs": [
         {
-          "id": "source-data",
+          "id": "dft-directory",
           "type": "directory",
-          "format": "Example-layout directory",
-          "description": "Run ABACUS SCF in scf/ with H/S export; confirm SCF convergence and nonempty CSR matrices. Stage at work directory root; paths and orbit definitions are configured in the copied generator.",
+          "description": "Preserve material and structure directories; bind root to trainset.",
           "required": true,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "DFT directory tree"
         }
       ],
       "outputs": [
         {
           "id": "trainset",
           "type": "file",
-          "format": "PyTorch .pth",
-          "description": "New nonempty trainset.pth in work directory",
+          "description": "trainset.pth",
           "required": true,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "PyTorch .pth"
         }
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "id": "dft",
+          "type": "string",
+          "description": "dft — abacus or openmx",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "hamiltonian-type",
+          "type": "string",
+          "description": "hamiltonian_type — lcao or orthtb",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "orbit",
+          "type": "object",
+          "description": "orbit — Element to ordered orbital labels",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "l-max",
+          "type": "integer",
+          "description": "L_max — Angular expansion order",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "rc",
+          "type": "number",
+          "description": "rc — Required OrthTB neighbor cutoff in angstroms",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "orbital-cutoff",
+          "type": "object",
+          "description": "orbital_cutoff — Required ABACUS LCAO orbital radius by element in bohr",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "nonlocal-cutoff",
+          "type": "object",
+          "description": "nonlocal_cutoff — Required ABACUS LCAO pseudopotential projector radius by element in bohr",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "magnetism",
+          "type": "string",
+          "description": "magnetism — Required for LCAO: nonmag, collinear or non-collinear",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "soc",
+          "type": "boolean",
+          "description": "soc — Required for LCAO: match spin-orbit coupling",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "int-dtype",
+          "type": "string",
+          "description": "int_dtype — int32 or int64",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "int64",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "float-dtype",
+          "type": "string",
+          "description": "float_dtype — float32 or float64",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "float32",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "k-gap",
+          "type": "integer",
+          "description": "k_gap — Positive stride for OrthTB reference k points",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": 1,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "residual-h",
+          "type": "boolean",
+          "description": "residual_H — Use matching baseline Hamiltonian per occupied spin channel",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": false,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        }
+      ],
       "operation": {
         "command": [
           "{python}",
-          "generate_dataset.py"
+          "{entrypoint}",
+          "datasets",
+          "dataset.json"
         ],
         "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
       },
       "tests": [
-        "example-lcao-abacus-h-spin1"
-      ]
-    },
-    {
-      "id": "hotham.dataset.lcao-abacus-s-spin1",
-      "name": "example_lcao_abacus_s_spin1",
-      "description": "Prepare overlap S (no H required) using the existing editable Python dataset script. External calculations are prerequisites.",
-      "entrypoint": "hotham-tests/datasets/example_lcao_abacus_s_spin1/generate_dataset.py",
-      "inputs": [
-        {
-          "id": "source-data",
-          "type": "directory",
-          "format": "Example-layout directory",
-          "description": "Run ABACUS get_S in olp_only/ (one MPI process recommended); require nonempty overlap CSR. Stage at work directory root; paths and orbit definitions are configured in the copied generator.",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "id": "trainset",
-          "type": "file",
-          "format": "PyTorch .pth",
-          "description": "New nonempty trainset.pth in work directory",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "parameters": [],
-      "operation": {
-        "command": [
-          "{python}",
-          "generate_dataset.py"
-        ],
-        "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
-      },
-      "tests": [
-        "example-lcao-abacus-s-spin1"
-      ]
-    },
-    {
-      "id": "hotham.dataset.lcao-openmx-h-spin1",
-      "name": "example_lcao_openmx_h_spin1",
-      "description": "Prepare Hamiltonian H and overlap S using the existing editable Python dataset script. External calculations are prerequisites.",
-      "entrypoint": "hotham-tests/datasets/example_lcao_openmx_h_spin1/generate_dataset.py",
-      "inputs": [
-        {
-          "id": "source-data",
-          "type": "directory",
-          "format": "Example-layout directory",
-          "description": "Run OpenMX SCF in scf/, confirm convergence, then openmx2hotham openmx.scfout ham olp > hamiltonian.txt. Stage at work directory root; paths and orbit definitions are configured in the copied generator.",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "id": "trainset",
-          "type": "file",
-          "format": "PyTorch .pth",
-          "description": "New nonempty trainset.pth in work directory",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "parameters": [],
-      "operation": {
-        "command": [
-          "{python}",
-          "generate_dataset.py"
-        ],
-        "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
-      },
-      "tests": [
-        "example-lcao-openmx-h-spin1"
-      ]
-    },
-    {
-      "id": "hotham.dataset.lcao-openmx-s-spin1",
-      "name": "example_lcao_openmx_s_spin1",
-      "description": "Prepare overlap S (no H required) using the existing editable Python dataset script. External calculations are prerequisites.",
-      "entrypoint": "hotham-tests/datasets/example_lcao_openmx_s_spin1/generate_dataset.py",
-      "inputs": [
-        {
-          "id": "source-data",
-          "type": "directory",
-          "format": "Example-layout directory",
-          "description": "Run matching patched OpenMX -olp in olp_only/; require overlap.txt. Stage at work directory root; paths and orbit definitions are configured in the copied generator.",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "id": "trainset",
-          "type": "file",
-          "format": "PyTorch .pth",
-          "description": "New nonempty trainset.pth in work directory",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "parameters": [],
-      "operation": {
-        "command": [
-          "{python}",
-          "generate_dataset.py"
-        ],
-        "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
-      },
-      "tests": [
-        "example-lcao-openmx-s-spin1"
-      ]
-    },
-    {
-      "id": "hotham.dataset.orthtb-abacus-band",
-      "name": "example_orthtb_abacus_band",
-      "description": "Prepare reference bands and structure data using the existing editable Python dataset script. External calculations are prerequisites.",
-      "entrypoint": "hotham-tests/datasets/example_orthtb_abacus_band/generate_dataset.py",
-      "inputs": [
-        {
-          "id": "source-data",
-          "type": "directory",
-          "format": "Example-layout directory",
-          "description": "Run ABACUS SCF then NSCF bands in scf/ following the original jobfiles; confirm convergence and nonempty band outputs. Stage at work directory root; paths and orbit definitions are configured in the copied generator.",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "id": "trainset",
-          "type": "file",
-          "format": "PyTorch .pth",
-          "description": "New nonempty trainset.pth in work directory",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "parameters": [],
-      "operation": {
-        "command": [
-          "{python}",
-          "generate_dataset.py"
-        ],
-        "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
-      },
-      "tests": [
-        "example-orthtb-abacus-band"
-      ]
-    },
-    {
-      "id": "hotham.dataset.orthtb-no-band",
-      "name": "example_orthtb_no_band",
-      "description": "Prepare structure data (no H or reference bands required) using the existing editable Python dataset script. External calculations are prerequisites.",
-      "entrypoint": "hotham-tests/datasets/example_orthtb_no_band/generate_dataset.py",
-      "inputs": [
-        {
-          "id": "source-data",
-          "type": "directory",
-          "format": "Example-layout directory",
-          "description": "No DFT stage; use supplied model.xyz. Stage at work directory root; paths and orbit definitions are configured in the copied generator.",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "id": "trainset",
-          "type": "file",
-          "format": "PyTorch .pth",
-          "description": "New nonempty trainset.pth in work directory",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "parameters": [],
-      "operation": {
-        "command": [
-          "{python}",
-          "generate_dataset.py"
-        ],
-        "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
-      },
-      "tests": [
-        "example-orthtb-no-band"
-      ]
-    },
-    {
-      "id": "hotham.dataset.orthtb-openmx-band",
-      "name": "example_orthtb_openmx_band",
-      "description": "Prepare reference bands and structure data using the existing editable Python dataset script. External calculations are prerequisites.",
-      "entrypoint": "hotham-tests/datasets/example_orthtb_openmx_band/generate_dataset.py",
-      "inputs": [
-        {
-          "id": "source-data",
-          "type": "directory",
-          "format": "Example-layout directory",
-          "description": "Run OpenMX SCF and bands in scf/ following the original jobfiles; confirm convergence and nonempty band outputs. Stage at work directory root; paths and orbit definitions are configured in the copied generator.",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "id": "trainset",
-          "type": "file",
-          "format": "PyTorch .pth",
-          "description": "New nonempty trainset.pth in work directory",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        }
-      ],
-      "parameters": [],
-      "operation": {
-        "command": [
-          "{python}",
-          "generate_dataset.py"
-        ],
-        "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
-      },
-      "tests": [
+        "example-lcao-abacus-h-spin1",
+        "example-lcao-abacus-s-spin1",
+        "example-lcao-openmx-h-spin1",
+        "example-lcao-openmx-s-spin1",
+        "example-orthtb-abacus-band",
+        "example-orthtb-no-band",
         "example-orthtb-openmx-band"
       ]
     },
     {
       "id": "hotham.train",
-      "name": "Model train",
-      "description": "LCAO/OrthTB training",
+      "name": "Train Hamiltonian",
+      "description": "Render hotham-input.yaml from ports and model settings, prediction=0; capture stdout and stderr to log.txt.",
       "entrypoint": "hotham/entrypoints/main.py",
       "inputs": [
         {
-          "id": "input-yaml",
-          "type": "file",
-          "format": "YAML",
-          "description": "Hot-Ham configuration; relative file paths resolve from run directory.",
-          "required": true,
-          "display": {
-            "priority": 100,
-            "advanced": false,
-            "reason": "Required scientific input or output"
-          }
-        },
-        {
           "id": "trainset",
           "type": "file",
-          "format": "PyTorch .pth",
-          "description": "Dataset named by trainset in YAML; stage preserving that path.",
+          "description": "trainset.pth",
           "required": true,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "PyTorch .pth"
+        },
+        {
+          "id": "testset",
+          "type": "file",
+          "description": "Optional testset.pth",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "PyTorch .pth"
+        },
+        {
+          "id": "checkpoint",
+          "type": "file",
+          "description": "Optional checkpoint.pth for init_from_checkpoint",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "PyTorch .pth"
         }
       ],
       "outputs": [
         {
           "id": "checkpoints",
           "type": "directory",
-          "format": "PyTorch checkpoints",
-          "description": "checkpoint/cp*.pth under model_save_path from YAML, at checkpoint_interval.",
+          "description": "model/checkpoint/cp<epoch>.pth",
           "required": true,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "PyTorch checkpoints"
+        },
+        {
+          "id": "log",
+          "type": "file",
+          "description": "log.txt",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "Text"
         }
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "id": "hamiltonian-type",
+          "type": "string",
+          "description": "hamiltonian_type — lcao or orthtb",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "orbit",
+          "type": "object",
+          "description": "orbit — Element to ordered orbital labels",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "l-max",
+          "type": "integer",
+          "description": "L_max — Angular expansion order",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "rc",
+          "type": "number",
+          "description": "rc — Model radial cutoff in angstroms",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "magnetism",
+          "type": "string",
+          "description": "magnetism — Required for LCAO: nonmag, collinear or non-collinear",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "soc",
+          "type": "boolean",
+          "description": "soc — Required for LCAO: match spin-orbit coupling",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "first-channel",
+          "type": "integer",
+          "description": "first_channel — Required LCAO initial channel count",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "mid-channel",
+          "type": "array",
+          "description": "mid_channel — Required LCAO layer widths",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "mag-cutoff",
+          "type": "array",
+          "description": "mag_cutoff — Required for magnetic LCAO",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "basis",
+          "type": "string",
+          "description": "basis — Radial basis Chebyshev or Gaussian",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": "Chebyshev",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "basis-size",
+          "type": "integer",
+          "description": "basis_size — Radial basis size",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": 32,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "ce",
+          "type": "array",
+          "description": "Ce — Required OrthTB even channels",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "co",
+          "type": "array",
+          "description": "Co — Required OrthTB odd channels",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "using-soc",
+          "type": "boolean",
+          "description": "using_soc — Required OrthTB SOC setting",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "lr",
+          "type": "number",
+          "description": "lr — Initial learning rate",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "epoch",
+          "type": "integer",
+          "description": "epoch — Epochs to run",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "device",
+          "type": "string",
+          "description": "device — cpu or cuda",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": "cuda",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "seed",
+          "type": "integer",
+          "description": "seed — Random seed",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": 42,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "optimizer",
+          "type": "string",
+          "description": "optimizer — Optimizer name",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "AdamW",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "lr-scheduler",
+          "type": "string",
+          "description": "lr_scheduler — Learning rate scheduler",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "ReduceLROnPlateau",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "checkpoint-interval",
+          "type": "integer",
+          "description": "checkpoint_interval — Positive epoch interval; final epoch also saved",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": 5,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "int-dtype",
+          "type": "string",
+          "description": "int_dtype — int32 or int64",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "int64",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "float-dtype",
+          "type": "string",
+          "description": "float_dtype — float32 or float64",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "float32",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "using-element-net",
+          "type": "boolean",
+          "description": "using_element_net — OrthTB element network switch",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "delta",
+          "type": "number",
+          "description": "delta — OrthTB Huber loss delta (also needed during model initialization)",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "band-range",
+          "type": "array",
+          "description": "band_range — OrthTB training band index interval",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "e-range",
+          "type": "array",
+          "description": "e_range — OrthTB training energy interval",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "using-dosloss",
+          "type": "boolean",
+          "description": "using_dosloss — OrthTB training DOS loss switch",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "dos-sigma",
+          "type": "number",
+          "description": "dos_sigma — DOS loss broadening when enabled",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "dos-weight",
+          "type": "number",
+          "description": "dos_weight — DOS loss weight when enabled",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "self-interaction-by-edge",
+          "type": "boolean",
+          "description": "self_interaction_by_edge — LCAO edge-based self interaction",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "longrange",
+          "type": "boolean",
+          "description": "longrange — Enable long-range LCAO model",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "longrange-cutoff",
+          "type": "number",
+          "description": "longrange_cutoff — Required long-range cutoff when enabled",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "longrange-range",
+          "type": "array",
+          "description": "longrange_range — Required long-range scales when enabled",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "lcaoversion",
+          "type": "integer",
+          "description": "lcaoversion — LCAO convolution version",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "using-layernorm",
+          "type": "integer",
+          "description": "using_layernorm — LCAO layer normalization setting",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        }
+      ],
       "operation": {
         "command": [
           "{python}",
@@ -401,7 +827,7 @@
           "--nproc_per_node=1",
           "-m",
           "hotham.entrypoints.main",
-          "{input-yaml}"
+          "hotham-input.yaml"
         ],
         "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
       },
@@ -411,73 +837,696 @@
       ]
     },
     {
-      "id": "hotham.infer",
-      "name": "Model infer",
-      "description": "LCAO Hamiltonian prediction and CSR export; band post-processing is a separate subsequent command in the example.",
-      "entrypoint": "hotham/entrypoints/main.py",
+      "id": "hotham.band",
+      "name": "Compute bands and DOS",
+      "description": "Render band.json. For a checkpoint, export one structure with prediction=2 before diagonalization. Existing matrices go directly to diagonalization.",
+      "entrypoint": "aimlab-tools/tests/run-config.py",
       "inputs": [
         {
-          "id": "input-yaml",
+          "id": "structure",
           "type": "file",
-          "format": "YAML",
-          "description": "Hot-Ham configuration; relative file paths resolve from run directory.",
+          "description": "model.xyz matching cell, atom and orbital order",
           "required": true,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "Extended XYZ"
         },
         {
-          "id": "trainset",
+          "id": "model",
           "type": "file",
-          "format": "PyTorch .pth",
-          "description": "Dataset named by trainset in YAML; stage preserving that path.",
-          "required": true,
+          "description": "model.pth required with inference.pth on export route",
+          "required": false,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "PyTorch .pth"
         },
         {
-          "id": "checkpoint",
+          "id": "inference",
           "type": "file",
-          "format": "PyTorch .pth",
-          "description": "Checkpoint named by init_from_checkpoint; model architecture must match YAML.",
-          "required": true,
+          "description": "inference.pth containing one structure, required with model.pth",
+          "required": false,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "PyTorch .pth"
+        },
+        {
+          "id": "h-pred-0-csr",
+          "type": "file",
+          "description": "H_pred_0_csr — Primary H, required on matrix route",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "ABACUS old CSR"
+        },
+        {
+          "id": "s-csr",
+          "type": "file",
+          "description": "S_csr — Overlap, required on matrix route",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "ABACUS old CSR"
+        },
+        {
+          "id": "h-pred-1-csr",
+          "type": "file",
+          "description": "H_pred_1_csr — Second H for spin 2 on matrix route",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "ABACUS old CSR"
+        },
+        {
+          "id": "h-ref-0-csr",
+          "type": "file",
+          "description": "H_ref_0_csr — Optional reference H",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "ABACUS old CSR"
+        },
+        {
+          "id": "h-ref-1-csr",
+          "type": "file",
+          "description": "H_ref_1_csr — Second reference H when comparing spin 2",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "ABACUS old CSR"
+        },
+        {
+          "id": "h-0-0-csr",
+          "type": "file",
+          "description": "H_0_0_csr — Matching baseline required for residual predicted H",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "ABACUS old CSR"
+        },
+        {
+          "id": "h-0-1-csr",
+          "type": "file",
+          "description": "H_0_1_csr — Second baseline required for residual spin 2",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md",
+          "format": "ABACUS old CSR"
         }
       ],
       "outputs": [
         {
-          "id": "matrices",
-          "type": "files",
-          "format": "ABACUS old CSR",
-          "description": "h_pred_0.csr, h_ref_0.csr and olp.csr for supplied LCAO inference configuration.",
+          "id": "eigen",
+          "type": "file",
+          "description": "eigen.npy",
           "required": true,
           "display": {
             "priority": 100,
             "advanced": false,
-            "reason": "Required scientific input or output"
-          }
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "NumPy"
+        },
+        {
+          "id": "dos",
+          "type": "file",
+          "description": "dos.npy",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "NumPy"
+        },
+        {
+          "id": "band-plot",
+          "type": "file",
+          "description": "band.png",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "PNG"
+        },
+        {
+          "id": "dos-plot",
+          "type": "file",
+          "description": "dos.png",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "format": "PNG"
         }
       ],
-      "parameters": [],
+      "parameters": [
+        {
+          "id": "spin",
+          "type": "integer",
+          "description": "spin — 1 unpolarized, 2 collinear, 4 spinor",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "valence-electrons",
+          "type": "object",
+          "description": "valence_electrons — Valence electron count by element for the actual pseudopotential",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "band-kpoints-path",
+          "type": "string",
+          "description": "band_kpoints_path — ASE special-point path",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "band-kpoints-pbc",
+          "type": "array",
+          "description": "band_kpoints_pbc — Three periodic direction booleans",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "dos-kpoints-grid",
+          "type": "array",
+          "description": "dos_kpoints_grid — Three positive mesh dimensions",
+          "required": true,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          }
+        },
+        {
+          "id": "device",
+          "type": "string",
+          "description": "device — cpu or cuda",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": "cuda",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "band-kpoints-num",
+          "type": "integer",
+          "description": "band_kpoints_num — Number of path points",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": 45,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "dos-kpoints-use-irreducible-k",
+          "type": "boolean",
+          "description": "dos_kpoints_use_irreducible_k — Reduce DOS grid by symmetry when applicable",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": true,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "dos-sigma",
+          "type": "number",
+          "description": "dos_sigma — DOS broadening in eV",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": 0.05,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "dos-energy-range",
+          "type": "array",
+          "description": "dos_energy_range — Minimum eV, maximum eV, point count",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": [
+            -2,
+            2,
+            400
+          ],
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "residual-h",
+          "type": "boolean",
+          "description": "residual_H — Use matching baseline Hamiltonian per occupied spin channel",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": false,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "int-dtype",
+          "type": "string",
+          "description": "int_dtype — int32 or int64",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "int64",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "float-dtype",
+          "type": "string",
+          "description": "float_dtype — float32 or float64",
+          "required": false,
+          "display": {
+            "priority": 40,
+            "advanced": true,
+            "reason": "Advanced configuration"
+          },
+          "default": "float32",
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "hamiltonian-type",
+          "type": "string",
+          "description": "hamiltonian_type — Checkpoint route only: lcao or orthtb",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "orbit",
+          "type": "object",
+          "description": "orbit — Checkpoint route only: Element to ordered orbital labels",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "l-max",
+          "type": "integer",
+          "description": "L_max — Checkpoint route only: Angular expansion order",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "rc",
+          "type": "number",
+          "description": "rc — Checkpoint route only: Model radial cutoff in angstroms",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "magnetism",
+          "type": "string",
+          "description": "magnetism — Checkpoint route only: Required for LCAO: nonmag, collinear or non-collinear",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "soc",
+          "type": "boolean",
+          "description": "soc — Checkpoint route only: Required for LCAO: match spin-orbit coupling",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "first-channel",
+          "type": "integer",
+          "description": "first_channel — Checkpoint route only: Required LCAO initial channel count",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "mid-channel",
+          "type": "array",
+          "description": "mid_channel — Checkpoint route only: Required LCAO layer widths",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "mag-cutoff",
+          "type": "array",
+          "description": "mag_cutoff — Checkpoint route only: Required for magnetic LCAO",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "basis",
+          "type": "string",
+          "description": "basis — Checkpoint route only: Radial basis Chebyshev or Gaussian",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "basis-size",
+          "type": "integer",
+          "description": "basis_size — Checkpoint route only: Radial basis size",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "ce",
+          "type": "array",
+          "description": "Ce — Checkpoint route only: Required OrthTB even channels",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "co",
+          "type": "array",
+          "description": "Co — Checkpoint route only: Required OrthTB odd channels",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "using-soc",
+          "type": "boolean",
+          "description": "using_soc — Checkpoint route only: Required OrthTB SOC setting",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "using-element-net",
+          "type": "boolean",
+          "description": "using_element_net — OrthTB element network switch",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "delta",
+          "type": "number",
+          "description": "delta — OrthTB Huber loss delta (also needed during model initialization)",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "self-interaction-by-edge",
+          "type": "boolean",
+          "description": "self_interaction_by_edge — LCAO edge-based self interaction",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "longrange",
+          "type": "boolean",
+          "description": "longrange — Enable long-range LCAO model",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "longrange-cutoff",
+          "type": "number",
+          "description": "longrange_cutoff — Required long-range cutoff when enabled",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "longrange-range",
+          "type": "array",
+          "description": "longrange_range — Required long-range scales when enabled",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "lcaoversion",
+          "type": "integer",
+          "description": "lcaoversion — LCAO convolution version",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        },
+        {
+          "id": "using-layernorm",
+          "type": "integer",
+          "description": "using_layernorm — LCAO layer normalization setting",
+          "required": false,
+          "display": {
+            "priority": 100,
+            "advanced": false,
+            "reason": "Scientific inputs and run settings"
+          },
+          "default": null,
+          "default_behavior": "Omit when inapplicable; apply the documented delivery default when applicable.",
+          "default_source": "aimlab-tools/manual.md"
+        }
+      ],
       "operation": {
         "command": [
           "{python}",
-          "-m",
-          "torch.distributed.run",
-          "--standalone",
-          "--nproc_per_node=1",
-          "-m",
-          "hotham.entrypoints.main",
-          "{input-yaml}"
+          "{entrypoint}",
+          "band",
+          "band.json"
         ],
         "failure_handling": "Keep command, exit code and logs. Missing dependencies/resources: blocked; execution/output failure: failed. Do not resubmit unknown jobs or change scientific settings automatically."
       },
@@ -490,13 +1539,14 @@
     "cases": [
       {
         "id": "example-lcao-abacus-h-spin1",
-        "function_id": "hotham.dataset.lcao-abacus-h-spin1",
+        "function_id": "hotham.datasets",
         "directory": "aimlab-tools/tests/example-lcao-abacus-h-spin1",
         "instructions": "aimlab-tools/tests/example-lcao-abacus-h-spin1/README.md",
         "entrypoint": "hotham-tests/datasets/example_lcao_abacus_h_spin1/generate_dataset.py",
         "resources": [
           "hotham-tests/datasets/example_lcao_abacus_h_spin1",
-          "hotham-tests/datasets.md"
+          "hotham-tests/datasets.md",
+          "hotham/tools/generate_dataset.py"
         ],
         "expected_outputs": [
           {
@@ -512,13 +1562,14 @@
       },
       {
         "id": "example-lcao-abacus-s-spin1",
-        "function_id": "hotham.dataset.lcao-abacus-s-spin1",
+        "function_id": "hotham.datasets",
         "directory": "aimlab-tools/tests/example-lcao-abacus-s-spin1",
         "instructions": "aimlab-tools/tests/example-lcao-abacus-s-spin1/README.md",
         "entrypoint": "hotham-tests/datasets/example_lcao_abacus_s_spin1/generate_dataset.py",
         "resources": [
           "hotham-tests/datasets/example_lcao_abacus_s_spin1",
-          "hotham-tests/datasets.md"
+          "hotham-tests/datasets.md",
+          "hotham/tools/generate_dataset.py"
         ],
         "expected_outputs": [
           {
@@ -534,13 +1585,14 @@
       },
       {
         "id": "example-lcao-openmx-h-spin1",
-        "function_id": "hotham.dataset.lcao-openmx-h-spin1",
+        "function_id": "hotham.datasets",
         "directory": "aimlab-tools/tests/example-lcao-openmx-h-spin1",
         "instructions": "aimlab-tools/tests/example-lcao-openmx-h-spin1/README.md",
         "entrypoint": "hotham-tests/datasets/example_lcao_openmx_h_spin1/generate_dataset.py",
         "resources": [
           "hotham-tests/datasets/example_lcao_openmx_h_spin1",
-          "hotham-tests/datasets.md"
+          "hotham-tests/datasets.md",
+          "hotham/tools/generate_dataset.py"
         ],
         "expected_outputs": [
           {
@@ -556,13 +1608,14 @@
       },
       {
         "id": "example-lcao-openmx-s-spin1",
-        "function_id": "hotham.dataset.lcao-openmx-s-spin1",
+        "function_id": "hotham.datasets",
         "directory": "aimlab-tools/tests/example-lcao-openmx-s-spin1",
         "instructions": "aimlab-tools/tests/example-lcao-openmx-s-spin1/README.md",
         "entrypoint": "hotham-tests/datasets/example_lcao_openmx_s_spin1/generate_dataset.py",
         "resources": [
           "hotham-tests/datasets/example_lcao_openmx_s_spin1",
-          "hotham-tests/datasets.md"
+          "hotham-tests/datasets.md",
+          "hotham/tools/generate_dataset.py"
         ],
         "expected_outputs": [
           {
@@ -578,13 +1631,14 @@
       },
       {
         "id": "example-orthtb-abacus-band",
-        "function_id": "hotham.dataset.orthtb-abacus-band",
+        "function_id": "hotham.datasets",
         "directory": "aimlab-tools/tests/example-orthtb-abacus-band",
         "instructions": "aimlab-tools/tests/example-orthtb-abacus-band/README.md",
         "entrypoint": "hotham-tests/datasets/example_orthtb_abacus_band/generate_dataset.py",
         "resources": [
           "hotham-tests/datasets/example_orthtb_abacus_band",
-          "hotham-tests/datasets.md"
+          "hotham-tests/datasets.md",
+          "hotham/tools/generate_dataset.py"
         ],
         "expected_outputs": [
           {
@@ -600,13 +1654,14 @@
       },
       {
         "id": "example-orthtb-no-band",
-        "function_id": "hotham.dataset.orthtb-no-band",
+        "function_id": "hotham.datasets",
         "directory": "aimlab-tools/tests/example-orthtb-no-band",
         "instructions": "aimlab-tools/tests/example-orthtb-no-band/README.md",
         "entrypoint": "hotham-tests/datasets/example_orthtb_no_band/generate_dataset.py",
         "resources": [
           "hotham-tests/datasets/example_orthtb_no_band",
-          "hotham-tests/datasets.md"
+          "hotham-tests/datasets.md",
+          "hotham/tools/generate_dataset.py"
         ],
         "expected_outputs": [
           {
@@ -622,13 +1677,14 @@
       },
       {
         "id": "example-orthtb-openmx-band",
-        "function_id": "hotham.dataset.orthtb-openmx-band",
+        "function_id": "hotham.datasets",
         "directory": "aimlab-tools/tests/example-orthtb-openmx-band",
         "instructions": "aimlab-tools/tests/example-orthtb-openmx-band/README.md",
         "entrypoint": "hotham-tests/datasets/example_orthtb_openmx_band/generate_dataset.py",
         "resources": [
           "hotham-tests/datasets/example_orthtb_openmx_band",
-          "hotham-tests/datasets.md"
+          "hotham-tests/datasets.md",
+          "hotham/tools/generate_dataset.py"
         ],
         "expected_outputs": [
           {
@@ -659,19 +1715,19 @@
             "description": "Actual training log through epoch 10 with finite metrics"
           },
           {
-            "path": "checkpoint/cp5.pth",
+            "path": "model/checkpoint/cp5.pth",
             "format": "PyTorch .pth",
             "description": "Readable checkpoint saved at epoch 5"
           },
           {
-            "path": "checkpoint/cp10.pth",
+            "path": "model/checkpoint/cp10.pth",
             "format": "PyTorch .pth",
             "description": "Readable checkpoint saved at epoch 10"
           }
         ],
         "pass_criteria": [
           "Every actual command exits 0.",
-          "Complete 10 epochs with finite loss and reported metrics; write nonempty checkpoint/cp5.pth and checkpoint/cp10.pth and confirm both checkpoints can be loaded in the selected Hot-Ham environment. No fit-accuracy threshold is required."
+          "Complete 10 epochs with finite loss and reported metrics; write nonempty model/checkpoint/cp5.pth and model/checkpoint/cp10.pth and confirm both checkpoints can be loaded in the selected Hot-Ham environment. No fit-accuracy threshold is required."
         ]
       },
       {
@@ -691,30 +1747,31 @@
             "description": "Actual training log through epoch 10 with finite metrics"
           },
           {
-            "path": "checkpoint/cp5.pth",
+            "path": "model/checkpoint/cp5.pth",
             "format": "PyTorch .pth",
             "description": "Readable checkpoint saved at epoch 5"
           },
           {
-            "path": "checkpoint/cp10.pth",
+            "path": "model/checkpoint/cp10.pth",
             "format": "PyTorch .pth",
             "description": "Readable checkpoint saved at epoch 10"
           }
         ],
         "pass_criteria": [
           "Every actual command exits 0.",
-          "Complete 10 epochs with finite loss and reported metrics; write nonempty checkpoint/cp5.pth and checkpoint/cp10.pth and confirm both checkpoints can be loaded in the selected Hot-Ham environment. No fit-accuracy threshold is required."
+          "Complete 10 epochs with finite loss and reported metrics; write nonempty model/checkpoint/cp5.pth and model/checkpoint/cp10.pth and confirm both checkpoints can be loaded in the selected Hot-Ham environment. No fit-accuracy threshold is required."
         ]
       },
       {
         "id": "infer-example-lcao",
-        "function_id": "hotham.infer",
+        "function_id": "hotham.band",
         "directory": "aimlab-tools/tests/infer-example-lcao",
         "instructions": "aimlab-tools/tests/infer-example-lcao/README.md",
         "entrypoint": "hotham/entrypoints/main.py",
         "resources": [
           "hotham-tests/inference/example_lcao",
-          "hotham-tests/inference.md"
+          "hotham-tests/inference.md",
+          "hotham/tools/diagonal.py"
         ],
         "expected_outputs": [
           {
