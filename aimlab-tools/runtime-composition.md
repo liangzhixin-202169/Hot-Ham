@@ -1,5 +1,22 @@
 # External interfaces and runtime boundaries
 
+## AIMatterLab workflow handoff
+
+Use one native node per requested operation and a working directory per node, e.g. `01_dataset_ABACUS_LCAO/`, `02_train/`, `03_eval/`, `04_export/`, `05_diagonalize/`. Number only needed steps. Record the case, split provenance, orbital order, units and model selection in the project README, not additional metadata files. Do not write inside the registered checkout.
+
+| From port | To port | File passed on the edge |
+| --- | --- | --- |
+| `datasets.trainset` | `train.trainset` | `trainset.pth` |
+| `datasets.testset` | `train.testset` | `testset.pth`, only when the validation directory was supplied |
+| `train.checkpoint` | `eval.model` and/or `export.model` | The selected `model/checkpoint/cpN.pth`, not a directory or a guessed `best.pth` |
+| `export.h-pred-0-csr`, `export.s-csr` | `diagonalize.h-pred-0-csr`, `diagonalize.s-csr` | One edge per matching H and S file; include the second spin and reference or residual inputs as applicable |
+
+Use actual node IDs in `fromNodeId`/`toNodeId` and the port names after the dot in `fromPort`/`toPort`. Set `artifactName` and the consumer config to the staged paths. Use `user_input` for supplied files, `intermediate` for handoffs, `target` for requested results, and `auxiliary` for incidental logs. The independent `eval.held-out` split is not the training validation split. A supplied model bypasses training; supplied matrices bypass export. Evaluation does not feed export.
+
+Before building the graph, settle representation, orbit order, spin, units, precision, layer sizes, cutoff and angular order with the user. When training is resumed, the last checkpoint number is the starting epoch plus the requested epoch count. Unless a different saved epoch was chosen, pass this final checkpoint. If its number is undetermined, verify the original checkpoint before committing to a filename. Compare downstream settings against the selected model, not merely another model for the same material.
+
+Before submission the Agent propagates agreed changes across dependent configs and checks the actual files, including the checkpoint paths. A panel edit is local to its node; it does not perform this propagation. Once running, preserve that calculation and its inputs; use a new workflow for changed scientific settings.
+
 Scope: sequential DFT-data handoff. No forcefield/MD, enhanced-sampling/MD, eager/TorchScript/AOTI MD hook or runtime communication interface is declared by this delivery.
 
 | Producer → consumer | Actual interface and mode | Dependencies and constraints | Joint cases |

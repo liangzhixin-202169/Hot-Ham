@@ -17,7 +17,7 @@ INPUT_PARAMETERS = frozenset({
     "epoch", "seed", "fix_average",
     "magnetism", "soc", "first_channel", "mid_channel", "lcaoversion",
     "mag_cutoff", "using_layernorm", "self_interaction_by_edge",
-    "longrange", "longrange_range", "longrange_factor",
+    "longrange", "longrange_range", "longrange_cutoff",
     "band_range", "delta", "dos_sigma", "dos_weight",
     "dump_sparseH", "e_range", "nn_split_scale",
     "using_dosloss", "using_element_net", "using_soc",
@@ -32,9 +32,8 @@ def validate_input_parameters(para):
     if unknown:
         raise ValueError("Unknown input parameter(s): " + ", ".join(map(repr, unknown)))
     if para.get("longrange", False):
-        rc = para.get("rc")
-        if type(rc) not in (int, float) or not math.isfinite(rc) or rc <= 0:
-            raise ValueError("longrange requires a finite positive rc")
+        if "longrange_cutoff" not in para:
+            raise ValueError("longrange_cutoff is required when longrange is true")
         if "longrange_range" not in para:
             raise ValueError("longrange_range is required when longrange is true")
     if "longrange_range" in para:
@@ -47,10 +46,11 @@ def validate_input_parameters(para):
             raise ValueError("longrange_range scales must be finite and satisfy 0 < minimum <= maximum")
         if type(count) is not int or count <= 0 or (count == 1 and minimum != maximum):
             raise ValueError("longrange_range count must be a positive integer; count=1 requires equal endpoints")
-    if "longrange_factor" in para:
-        factor = para["longrange_factor"]
-        if type(factor) not in (int, float) or not math.isfinite(factor):
-            raise ValueError("longrange_factor must be a finite number")
+    if "longrange_cutoff" in para:
+        cutoff = para["longrange_cutoff"]
+        if type(cutoff) not in (int, float) or not math.isfinite(cutoff) or cutoff <= 0:
+            raise ValueError("longrange_cutoff must be a finite positive length in angstroms")
+
 
 class Parameters(dict):
     def __init__(self, para: dict):
@@ -98,7 +98,6 @@ class Parameters(dict):
         default_dict["nn_split_scale"] = 1
         default_dict["fix_average"] = False
         default_dict["longrange"] = False
-        default_dict["longrange_factor"] = 1
         default_dict["N_average"] = torch.tensor(-1.0)
 
         return default_dict
